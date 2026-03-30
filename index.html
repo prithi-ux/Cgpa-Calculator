@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GPA & CGPA Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f0f2fa;
+    --surface: #ffffff;
+    --surface2: #f7f8fc;
+    --border: #e3e6f0;
+    --text: #1a1d2e;
+    --text2: #5b5f7a;
+    --text3: #9497ae;
+    --accent: #5b7fff;
+    --accent2: #a78bfa;
+    --accent3: #34d399;
+    --danger: #f87171;
+    --warn: #fbbf24;
+    --grad1: linear-gradient(135deg, #5b7fff 0%, #a78bfa 100%);
+    --grad2: linear-gradient(135deg, #34d399 0%, #5b7fff 100%);
+    --shadow: 0 2px 16px rgba(91,127,255,0.10);
+    --shadow2: 0 8px 32px rgba(91,127,255,0.18);
+    --radius: 18px;
+    --radius2: 12px;
+    --radius3: 8px;
+    --transition: 0.22s cubic-bezier(.4,0,.2,1);
+  }
+  [data-theme="dark"] {
+    --bg: #10121f;
+    --surface: #181b2e;
+    --surface2: #1e2235;
+    --border: #2a2e4a;
+    --text: #eef0fa;
+    --text2: #9da3c8;
+    --text3: #5a6080;
+    --shadow: 0 2px 16px rgba(0,0,0,0.4);
+    --shadow2: 0 8px 32px rgba(0,0,0,0.5);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    transition: background var(--transition), color var(--transition);
+  }
+  /* ─── HEADER ─────────────────────────────────────── */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: var(--shadow);
+  }
+  .header-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    gap: 1rem;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--grad1);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .logo-text {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.15rem;
+    letter-spacing: -0.02em;
+    background: var(--grad1);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .dark-toggle {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 50px;
+    width: 52px; height: 28px;
+    cursor: pointer;
+    position: relative;
+    transition: var(--transition);
+    flex-shrink: 0;
+  }
+  .dark-toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 20px; height: 20px;
+    background: var(--accent);
+    border-radius: 50%;
+    transition: var(--transition);
+  }
+  [data-theme="dark"] .dark-toggle::after { transform: translateX(24px); }
+  .toggle-label { font-size: 0.8rem; color: var(--text2); }
+
+  /* ─── TABS ────────────────────────────────────────── */
+  .tabs-bar {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 2rem;
+  }
+  .tabs {
+    display: flex;
+    gap: 4px;
+    padding: 1.25rem 0 0;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  .tab-btn {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 0.88rem;
+    letter-spacing: 0.01em;
+    padding: 10px 20px;
+    border: none;
+    background: transparent;
+    color: var(--text3);
+    cursor: pointer;
+    border-radius: var(--radius3) var(--radius3) 0 0;
+    transition: var(--transition);
+    white-space: nowrap;
+    position: relative;
+  }
+  .tab-btn::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 0; right: 0;
+    height: 2px;
+    background: var(--grad1);
+    border-radius: 2px 2px 0 0;
+    transform: scaleX(0);
+    transition: var(--transition);
+  }
+  .tab-btn.active { color: var(--accent); }
+  .tab-btn.active::after { transform: scaleX(1); }
+  .tab-btn:hover { color: var(--text); background: var(--surface2); }
+
+  /* ─── MAIN LAYOUT ─────────────────────────────────── */
+  .main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2rem;
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: contents; }
+
+  /* ─── CARD ────────────────────────────────────────── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.75rem;
+    box-shadow: var(--shadow);
+    transition: background var(--transition), border-color var(--transition);
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.05rem;
+    margin-bottom: 0.35rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-subtitle { font-size: 0.82rem; color: var(--text2); margin-bottom: 1.5rem; }
+
+  /* ─── SUBJECT / SEMESTER TABLE ────────────────────── */
+  .table-header {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text3);
+  }
+  .row-subject { grid-template-columns: 1fr 90px 120px 36px; }
+  .row-semester { grid-template-columns: 100px 1fr 1fr 36px; }
+  .subject-row, .semester-row {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 8px;
+    animation: rowIn 0.18s ease;
+  }
+  .subject-row { grid-template-columns: 1fr 90px 120px 36px; }
+  .semester-row { grid-template-columns: 100px 1fr 1fr 36px; }
+  @keyframes rowIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  input[type="text"], input[type="number"], select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: var(--radius3);
+    padding: 9px 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    transition: border-color var(--transition), box-shadow var(--transition);
+    outline: none;
+  }
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(91,127,255,0.15);
+  }
+  input.error, select.error { border-color: var(--danger); }
+  select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%235b5f7a'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; background-size: 14px; padding-right: 30px; }
+
+  /* ─── BUTTONS ─────────────────────────────────────── */
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 1rem; }
+  .btn {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 0.82rem;
+    letter-spacing: 0.02em;
+    padding: 9px 18px;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .btn-primary { background: var(--grad1); color: #fff; box-shadow: 0 4px 14px rgba(91,127,255,0.30); }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(91,127,255,0.40); }
+  .btn-secondary { background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--border); color: var(--text); }
+  .btn-danger { background: rgba(248,113,113,0.12); color: var(--danger); border: 1px solid rgba(248,113,113,0.25); }
+  .btn-danger:hover { background: rgba(248,113,113,0.22); }
+  .btn-success { background: var(--grad2); color: #fff; box-shadow: 0 4px 14px rgba(52,211,153,0.25); }
+  .btn-remove {
+    width: 36px; height: 36px; padding: 0;
+    background: rgba(248,113,113,0.1);
+    border: 1px solid rgba(248,113,113,0.2);
+    border-radius: var(--radius3);
+    color: var(--danger);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: var(--transition);
+    font-size: 1rem;
+  }
+  .btn-remove:hover { background: rgba(248,113,113,0.2); }
+
+  /* ─── RESULT CARD ─────────────────────────────────── */
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.75rem;
+    box-shadow: var(--shadow);
+    position: sticky;
+    top: 80px;
+  }
+  .gpa-display {
+    text-align: center;
+    padding: 1rem 0;
+  }
+  .gpa-ring {
+    position: relative;
+    width: 130px; height: 130px;
+    margin: 0 auto 1rem;
+  }
+  .gpa-ring svg { transform: rotate(-90deg); }
+  .gpa-ring-bg { fill: none; stroke: var(--border); stroke-width: 10; }
+  .gpa-ring-fill {
+    fill: none;
+    stroke: url(#gpaGrad);
+    stroke-width: 10;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.7s cubic-bezier(.4,0,.2,1);
+  }
+  .gpa-value-text {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 2rem;
+    background: var(--grad1);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .gpa-label-text {
+    position: absolute;
+    top: calc(50% + 22px); left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.7rem;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .result-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 1rem;
+  }
+  .stat-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius2);
+    padding: 12px 14px;
+  }
+  .stat-label { font-size: 0.72rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; font-weight: 600; margin-bottom: 3px; }
+  .stat-value { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.1rem; color: var(--text); }
+  .result-badge {
+    margin-top: 1rem;
+    padding: 10px 14px;
+    border-radius: var(--radius2);
+    font-size: 0.82rem;
+    font-weight: 500;
+    text-align: center;
+  }
+  .badge-excellent { background: rgba(52,211,153,0.12); color: #10b981; border: 1px solid rgba(52,211,153,0.25); }
+  .badge-good      { background: rgba(91,127,255,0.10); color: var(--accent); border: 1px solid rgba(91,127,255,0.20); }
+  .badge-average   { background: rgba(251,191,36,0.12); color: #d97706; border: 1px solid rgba(251,191,36,0.25); }
+  .badge-low       { background: rgba(248,113,113,0.12); color: var(--danger); border: 1px solid rgba(248,113,113,0.25); }
+  .empty-state {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: var(--text3);
+    font-size: 0.88rem;
+  }
+  .empty-state .emoji { font-size: 2.5rem; margin-bottom: 0.75rem; }
+
+  /* ─── GRADING SYSTEM SETTINGS ─────────────────────── */
+  .grade-map-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 1rem;
+  }
+  .grade-map-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius3);
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+  }
+  .grade-map-item label { font-weight: 600; color: var(--text2); min-width: 22px; }
+  .grade-map-item input { background: transparent; border: none; font-size: 0.88rem; font-weight: 600; color: var(--accent); width: 40px; padding: 0; text-align: center; }
+  .grade-map-item input:focus { box-shadow: none; }
+
+  /* ─── PREDICTOR ───────────────────────────────────── */
+  .predictor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-label { font-size: 0.78rem; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; }
+  .predict-result {
+    margin-top: 1.25rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius2);
+    padding: 1.25rem;
+  }
+  .predict-big {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 2.5rem;
+    text-align: center;
+    background: var(--grad2);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+    margin-bottom: 0.5rem;
+  }
+  .predict-msg { text-align: center; font-size: 0.9rem; color: var(--text2); }
+  .predict-diff { font-weight: 700; }
+  .diff-pos { color: #10b981; }
+  .diff-neg { color: var(--danger); }
+  .diff-zero { color: var(--text3); }
+
+  /* ─── CHART CONTAINER ─────────────────────────────── */
+  .chart-container { margin-top: 1.5rem; height: 200px; position: relative; }
+
+  /* ─── PROGRESS BAR ────────────────────────────────── */
+  .progress-bar-wrap { margin-top: 0.75rem; }
+  .progress-bar-label { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text3); margin-bottom: 5px; }
+  .progress-bar {
+    height: 6px;
+    background: var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--grad1);
+    border-radius: 10px;
+    transition: width 0.7s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* ─── DIVIDER ─────────────────────────────────────── */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 1.25rem 0;
+  }
+
+  /* ─── SECTION HEADER ──────────────────────────────── */
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+
+  /* ─── PRESET PILLS ────────────────────────────────── */
+  .preset-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1rem; }
+  .preset-pill {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 50px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    color: var(--text2);
+    transition: var(--transition);
+  }
+  .preset-pill:hover, .preset-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* ─── EXPORT SECTION ──────────────────────────────── */
+  .export-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ─── TOAST ───────────────────────────────────────── */
+  .toast-container {
+    position: fixed; bottom: 24px; right: 24px;
+    display: flex; flex-direction: column; gap: 8px;
+    z-index: 9999;
+  }
+  .toast {
+    background: var(--text);
+    color: var(--bg);
+    padding: 12px 20px;
+    border-radius: var(--radius2);
+    font-size: 0.85rem;
+    font-weight: 500;
+    box-shadow: var(--shadow2);
+    animation: toastIn 0.25s ease, toastOut 0.25s ease 2.5s forwards;
+    max-width: 280px;
+  }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes toastOut { to { opacity: 0; transform: translateY(12px); } }
+
+  /* ─── ERROR MSG ───────────────────────────────────── */
+  .error-msg { font-size: 0.75rem; color: var(--danger); margin-top: 2px; }
+
+  /* ─── FOOTER ──────────────────────────────────────── */
+  footer {
+    text-align: center;
+    padding: 2rem;
+    color: var(--text3);
+    font-size: 0.8rem;
+    border-top: 1px solid var(--border);
+    margin-top: 2rem;
+  }
+  footer span { background: var(--grad1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 700; }
+
+  /* ─── RESPONSIVE ──────────────────────────────────── */
+  @media (max-width: 840px) {
+    .main { grid-template-columns: 1fr; padding: 1rem; }
+    .result-card { position: static; }
+    .tab-panel.active { display: block; }
+    .tab-panel.active .calculator-col { margin-bottom: 1.5rem; }
+    .predictor-grid { grid-template-columns: 1fr; }
+    .grade-map-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 500px) {
+    .subject-row, .table-header.row-subject { grid-template-columns: 1fr 80px 100px 36px; }
+    .grade-map-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* ─── WHAT-IF ─────────────────────────────────────── */
+  .whatif-suggestion {
+    background: rgba(167,139,250,0.10);
+    border: 1px solid rgba(167,139,250,0.25);
+    border-radius: var(--radius2);
+    padding: 10px 14px;
+    font-size: 0.82rem;
+    color: var(--text2);
+    margin-top: 8px;
+  }
+  .whatif-suggestion strong { color: var(--accent2); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">🎓</div>
+      <span class="logo-text">GPA Forge</span>
+    </div>
+    <div class="header-right">
+      <span class="toggle-label">Dark</span>
+      <button class="dark-toggle" id="darkToggle" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
+    </div>
+  </div>
+</header>
+
+<!-- TABS -->
+<div class="tabs-bar">
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="gpa" role="tab">📘 GPA Calculator</button>
+    <button class="tab-btn" data-tab="cgpa" role="tab">📊 CGPA Calculator</button>
+    <button class="tab-btn" data-tab="predictor" role="tab">🔮 Future Predictor</button>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<main>
+  <!-- ═══════════════ GPA TAB ═══════════════ -->
+  <div class="tab-panel active" id="tab-gpa">
+    <div class="main">
+      <div class="calculator-col">
+
+        <!-- Grading System Card -->
+        <div class="card" style="margin-bottom:1.5rem">
+          <div class="card-title">⚙️ Grading System</div>
+          <div class="card-subtitle">Select a preset or customise grade points below</div>
+          <div class="preset-pills" id="presetPills">
+            <span class="preset-pill active" data-preset="10">10-Point (Indian)</span>
+            <span class="preset-pill" data-preset="4">4-Point (US)</span>
+            <span class="preset-pill" data-preset="anna">Anna Univ</span>
+            <span class="preset-pill" data-preset="vtu">VTU</span>
+          </div>
+          <div class="grade-map-grid" id="gradeMappingGrid"></div>
+        </div>
+
+        <!-- Subjects Card -->
+        <div class="card">
+          <div class="section-header">
+            <div>
+              <div class="card-title">📝 Subjects</div>
+              <div class="card-subtitle">Enter your subject details for this semester</div>
+            </div>
+          </div>
+          <div class="table-header row-subject">
+            <span>Subject Name</span><span>Credits</span><span>Grade</span><span></span>
+          </div>
+          <div id="subjectRows"></div>
+          <div id="subjectError" class="error-msg" style="display:none"></div>
+          <div class="btn-row">
+            <button class="btn btn-secondary" id="addSubjectBtn">＋ Add Subject</button>
+            <button class="btn btn-primary" id="calcGpaBtn">⚡ Calculate GPA</button>
+            <button class="btn btn-danger" id="resetGpaBtn">↺ Reset</button>
+          </div>
+          <div class="divider"></div>
+          <div class="section-header" style="margin-bottom:0.5rem">
+            <span style="font-size:0.8rem;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:0.06em">Export / Import</span>
+          </div>
+          <div class="export-row">
+            <button class="btn btn-secondary" id="exportJsonBtn">⬇ Export JSON</button>
+            <button class="btn btn-secondary" id="importJsonBtn">⬆ Import JSON</button>
+            <button class="btn btn-secondary" id="downloadPdfBtn">📄 Download PDF</button>
+            <input type="file" id="importFileInput" accept=".json" style="display:none">
+          </div>
+        </div>
+
+      </div><!-- /.calculator-col -->
+
+      <!-- GPA RESULT CARD -->
+      <div class="result-card" id="gpaResultCard">
+        <div class="card-title" style="margin-bottom:0.5rem">📈 Result</div>
+        <div id="gpaEmptyState" class="empty-state">
+          <div class="emoji">🧮</div>
+          <div>Add subjects and click<br><strong>Calculate GPA</strong> to begin</div>
+        </div>
+        <div id="gpaResult" style="display:none">
+          <div class="gpa-display">
+            <div class="gpa-ring">
+              <svg width="130" height="130" viewBox="0 0 130 130">
+                <defs>
+                  <linearGradient id="gpaGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#5b7fff"/>
+                    <stop offset="100%" stop-color="#a78bfa"/>
+                  </linearGradient>
+                </defs>
+                <circle class="gpa-ring-bg" cx="65" cy="65" r="55"/>
+                <circle class="gpa-ring-fill" id="gpaRingFill" cx="65" cy="65" r="55" stroke-dasharray="345.4" stroke-dashoffset="345.4"/>
+              </svg>
+              <div class="gpa-value-text" id="gpaValueText">—</div>
+              <div class="gpa-label-text">GPA</div>
+            </div>
+          </div>
+          <div class="result-stats">
+            <div class="stat-box"><div class="stat-label">Total Credits</div><div class="stat-value" id="gpaTotalCredits">—</div></div>
+            <div class="stat-box"><div class="stat-label">Grade Points</div><div class="stat-value" id="gpaTotalPoints">—</div></div>
+            <div class="stat-box"><div class="stat-label">Subjects</div><div class="stat-value" id="gpaSubjectCount">—</div></div>
+            <div class="stat-box"><div class="stat-label">Max Possible</div><div class="stat-value" id="gpaMaxScale">—</div></div>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-label"><span>Performance</span><span id="gpaPercent">—</span></div>
+            <div class="progress-bar"><div class="progress-bar-fill" id="gpaProgressFill" style="width:0%"></div></div>
+          </div>
+          <div class="result-badge" id="gpaBadge"></div>
+          <div id="whatifContainer"></div>
+        </div>
+      </div><!-- /.result-card -->
+    </div><!-- /.main -->
+  </div><!-- /#tab-gpa -->
+
+  <!-- ═══════════════ CGPA TAB ═══════════════ -->
+  <div class="tab-panel" id="tab-cgpa">
+    <div class="main">
+      <div class="calculator-col">
+        <div class="card">
+          <div class="section-header">
+            <div>
+              <div class="card-title">🏫 Semesters</div>
+              <div class="card-subtitle">Enter GPA and credits for each completed semester</div>
+            </div>
+          </div>
+          <div class="table-header row-semester">
+            <span>Semester</span><span>GPA</span><span>Credits</span><span></span>
+          </div>
+          <div id="semesterRows"></div>
+          <div id="semesterError" class="error-msg" style="display:none"></div>
+          <div class="btn-row">
+            <button class="btn btn-secondary" id="addSemBtn">＋ Add Semester</button>
+            <button class="btn btn-primary" id="calcCgpaBtn">⚡ Calculate CGPA</button>
+            <button class="btn btn-danger" id="resetCgpaBtn">↺ Reset</button>
+          </div>
+          <div class="divider"></div>
+          <div class="export-row">
+            <button class="btn btn-secondary" id="exportCgpaJson">⬇ Export JSON</button>
+            <button class="btn btn-secondary" id="downloadCgpaPdf">📄 Download PDF</button>
+          </div>
+        </div>
+        <div class="card" style="margin-top:1.5rem">
+          <div class="card-title" style="margin-bottom:1rem">📉 GPA Trend</div>
+          <div class="chart-container"><canvas id="trendChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- CGPA RESULT CARD -->
+      <div class="result-card" id="cgpaResultCard">
+        <div class="card-title" style="margin-bottom:0.5rem">📈 Result</div>
+        <div id="cgpaEmptyState" class="empty-state">
+          <div class="emoji">📚</div>
+          <div>Add semesters and click<br><strong>Calculate CGPA</strong> to begin</div>
+        </div>
+        <div id="cgpaResult" style="display:none">
+          <div class="gpa-display">
+            <div class="gpa-ring">
+              <svg width="130" height="130" viewBox="0 0 130 130">
+                <defs>
+                  <linearGradient id="cgpaGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#34d399"/>
+                    <stop offset="100%" stop-color="#5b7fff"/>
+                  </linearGradient>
+                </defs>
+                <circle class="gpa-ring-bg" cx="65" cy="65" r="55"/>
+                <circle class="gpa-ring-fill" id="cgpaRingFill" cx="65" cy="65" r="55" stroke-dasharray="345.4" stroke-dashoffset="345.4" stroke="url(#cgpaGrad)"/>
+              </svg>
+              <div class="gpa-value-text" id="cgpaValueText" style="background:var(--grad2);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">—</div>
+              <div class="gpa-label-text">CGPA</div>
+            </div>
+          </div>
+          <div class="result-stats">
+            <div class="stat-box"><div class="stat-label">Total Credits</div><div class="stat-value" id="cgpaTotalCredits">—</div></div>
+            <div class="stat-box"><div class="stat-label">Semesters</div><div class="stat-value" id="cgpaSemCount">—</div></div>
+            <div class="stat-box"><div class="stat-label">Best Sem GPA</div><div class="stat-value" id="cgpaBest">—</div></div>
+            <div class="stat-box"><div class="stat-label">Lowest Sem GPA</div><div class="stat-value" id="cgpaWorst">—</div></div>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-label"><span>Overall Performance</span><span id="cgpaPercent">—</span></div>
+            <div class="progress-bar"><div class="progress-bar-fill" id="cgpaProgressFill" style="width:0%;background:var(--grad2)"></div></div>
+          </div>
+          <div class="result-badge" id="cgpaBadge"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ PREDICTOR TAB ═══════════════ -->
+  <div class="tab-panel" id="tab-predictor">
+    <div class="main">
+      <div class="calculator-col">
+        <div class="card">
+          <div class="card-title">🔮 Future CGPA Predictor</div>
+          <div class="card-subtitle">Forecast your CGPA based on upcoming semester performance</div>
+          <div class="predictor-grid" style="margin-top:1rem">
+            <div class="form-group">
+              <label class="form-label">Current CGPA</label>
+              <input type="number" id="pCurrent" placeholder="e.g. 8.4" min="0" max="10" step="0.01">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Completed Credits</label>
+              <input type="number" id="pCredits" placeholder="e.g. 120" min="0">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Expected GPA (Next Sem)</label>
+              <input type="number" id="pExpected" placeholder="e.g. 9.2" min="0" max="10" step="0.01">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Next Sem Credits</label>
+              <input type="number" id="pNewCredits" placeholder="e.g. 24" min="0">
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="calcPredictBtn">🔮 Predict CGPA</button>
+            <button class="btn btn-danger" id="resetPredictBtn">↺ Reset</button>
+          </div>
+          <div id="predictErrorMsg" class="error-msg" style="display:none"></div>
+
+          <div id="predictResult" style="display:none">
+            <div class="divider"></div>
+            <div class="predict-result">
+              <div class="predict-big" id="predictCgpaValue">—</div>
+              <div class="predict-msg" id="predictMsg">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Target Calculator -->
+        <div class="card" style="margin-top:1.5rem">
+          <div class="card-title">🎯 Target GPA Finder</div>
+          <div class="card-subtitle">Find the GPA you need next semester to reach your dream CGPA</div>
+          <div class="predictor-grid" style="margin-top:1rem">
+            <div class="form-group">
+              <label class="form-label">Current CGPA</label>
+              <input type="number" id="tCurrent" placeholder="e.g. 8.4" min="0" max="10" step="0.01">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Completed Credits</label>
+              <input type="number" id="tCredits" placeholder="e.g. 120" min="0">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Target CGPA</label>
+              <input type="number" id="tTarget" placeholder="e.g. 8.75" min="0" max="10" step="0.01">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Next Sem Credits</label>
+              <input type="number" id="tNewCredits" placeholder="e.g. 24" min="0">
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-success" id="calcTargetBtn">🎯 Find Required GPA</button>
+          </div>
+          <div id="targetResult" style="display:none">
+            <div class="divider"></div>
+            <div class="predict-result" id="targetResultBox"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Predictor sidebar info -->
+      <div>
+        <div class="result-card">
+          <div class="card-title" style="margin-bottom:1rem">ℹ️ How it Works</div>
+          <p style="font-size:0.85rem;color:var(--text2);line-height:1.7">
+            The predictor uses a weighted average formula:<br><br>
+            <code style="background:var(--surface2);padding:4px 8px;border-radius:6px;font-size:0.8rem;display:block;margin:8px 0">
+              Predicted CGPA =<br>(Current × Credits + Expected × New) / Total Credits
+            </code>
+            <br>
+            Enter your current academic standing and expected next-semester performance to see your projected CGPA.
+          </p>
+          <div class="divider"></div>
+          <div style="font-size:0.82rem;color:var(--text2)">
+            <strong style="color:var(--text)">Grade Scale Reference</strong>
+            <div style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:4px;" id="predictGradeRef"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<footer>Made with ❤️ for <span>students everywhere</span> · GPA Forge</footer>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+let gradeScale = 10;
+let gradeMaps = {
+  '10': { O:10,'A+':9,A:8,'B+':7,B:6,C:5,U:0 },
+  '4':  { 'A+':4.0,A:3.7,'B+':3.3,B:3.0,'B-':2.7,'C+':2.3,C:2.0,D:1.0,F:0 },
+  'anna':{ O:10,'A+':9,A:8,'B+':7,B:6,C:5,U:0 },
+  'vtu': { O:10,A:9,B:8,C:7,D:6,E:5,F:0 }
+};
+let currentGradeMap = {...gradeMaps['10']};
+let currentPreset = '10';
+let subjectCount = 0;
+let semesterCount = 0;
+let trendChartInst = null;
+
+// ═══════════════════════════════════════════════════════
+// DARK MODE
+// ═══════════════════════════════════════════════════════
+const darkToggle = document.getElementById('darkToggle');
+const savedTheme = localStorage.getItem('gpaTheme') || 'light';
+if(savedTheme === 'dark') document.documentElement.setAttribute('data-theme','dark');
+darkToggle.addEventListener('click', () => {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  localStorage.setItem('gpaTheme', isDark ? 'light' : 'dark');
+});
+
+// ═══════════════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════════════
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ═══════════════════════════════════════════════════════
+// GRADE MAP
+// ═══════════════════════════════════════════════════════
+function renderGradeMap() {
+  const grid = document.getElementById('gradeMappingGrid');
+  grid.innerHTML = '';
+  Object.entries(currentGradeMap).forEach(([grade, pts]) => {
+    const d = document.createElement('div');
+    d.className = 'grade-map-item';
+    d.innerHTML = `<label>${grade}</label><input type="number" value="${pts}" min="0" max="10" step="0.1" data-grade="${grade}">`;
+    grid.appendChild(d);
+  });
+  grid.querySelectorAll('input').forEach(inp => {
+    inp.addEventListener('change', e => {
+      currentGradeMap[e.target.dataset.grade] = parseFloat(e.target.value) || 0;
+      refreshGradeSelects();
+      updatePredictGradeRef();
+    });
+  });
+  refreshGradeSelects();
+  updatePredictGradeRef();
+}
+
+function refreshGradeSelects() {
+  document.querySelectorAll('.grade-select').forEach(sel => {
+    const cur = sel.value;
+    sel.innerHTML = Object.entries(currentGradeMap).map(([g,p]) =>
+      `<option value="${g}" ${g===cur?'selected':''}>${g} (${p})</option>`).join('');
+  });
+}
+
+function updatePredictGradeRef() {
+  const ref = document.getElementById('predictGradeRef');
+  if(!ref) return;
+  ref.innerHTML = Object.entries(currentGradeMap).map(([g,p]) =>
+    `<span style="font-size:0.78rem;color:var(--text3)">${g}</span><span style="font-weight:600;color:var(--accent);font-size:0.78rem">${p}</span>`
+  ).join('');
+}
+
+// Presets
+document.getElementById('presetPills').querySelectorAll('.preset-pill').forEach(pill => {
+  pill.addEventListener('click', () => {
+    document.querySelectorAll('.preset-pill').forEach(p=>p.classList.remove('active'));
+    pill.classList.add('active');
+    currentPreset = pill.dataset.preset;
+    currentGradeMap = {...gradeMaps[currentPreset]};
+    gradeScale = currentPreset === '4' ? 4 : 10;
+    renderGradeMap();
+    refreshGradeSelects();
+  });
+});
+
+renderGradeMap();
+
+// ═══════════════════════════════════════════════════════
+// SUBJECTS
+// ═══════════════════════════════════════════════════════
+function createSubjectRow() {
+  subjectCount++;
+  const id = subjectCount;
+  const row = document.createElement('div');
+  row.className = 'subject-row';
+  row.dataset.id = id;
+  const gradeOptions = Object.entries(currentGradeMap).map(([g,p]) =>
+    `<option value="${g}">${g} (${p})</option>`).join('');
+  row.innerHTML = `
+    <input type="text" placeholder="Subject ${id}" class="subj-name">
+    <input type="number" placeholder="0" min="0" max="10" class="subj-credits">
+    <select class="grade-select subj-grade">${gradeOptions}</select>
+    <button class="btn-remove" title="Remove">✕</button>`;
+  row.querySelector('.btn-remove').addEventListener('click', () => { row.remove(); autoCalcGpa(); });
+  ['input','change'].forEach(ev => {
+    row.querySelectorAll('input,select').forEach(el => el.addEventListener(ev, autoCalcGpa));
+  });
+  document.getElementById('subjectRows').appendChild(row);
+  autoCalcGpa();
+}
+
+document.getElementById('addSubjectBtn').addEventListener('click', createSubjectRow);
+document.getElementById('resetGpaBtn').addEventListener('click', () => {
+  document.getElementById('subjectRows').innerHTML = '';
+  subjectCount = 0;
+  document.getElementById('gpaEmptyState').style.display = '';
+  document.getElementById('gpaResult').style.display = 'none';
+  document.getElementById('subjectError').style.display = 'none';
+  document.getElementById('whatifContainer').innerHTML = '';
+  createSubjectRow(); createSubjectRow(); createSubjectRow();
+});
+
+// Start with 3 rows
+createSubjectRow(); createSubjectRow(); createSubjectRow();
+
+function autoCalcGpa() {
+  const rows = document.querySelectorAll('.subject-row');
+  let valid = false;
+  rows.forEach(r => {
+    const c = parseFloat(r.querySelector('.subj-credits').value);
+    if(c > 0) valid = true;
+  });
+  if(valid) calcGpa(false);
+}
+
+document.getElementById('calcGpaBtn').addEventListener('click', () => calcGpa(true));
+
+function calcGpa(showErrors) {
+  const rows = [...document.querySelectorAll('.subject-row')];
+  let totalCredits = 0, totalPoints = 0, errMsg = '';
+  let valid = true;
+  rows.forEach(r => {
+    const credits = parseFloat(r.querySelector('.subj-credits').value);
+    const grade = r.querySelector('.subj-grade').value;
+    const gp = currentGradeMap[grade] ?? 0;
+    const cInput = r.querySelector('.subj-credits');
+    cInput.classList.remove('error');
+    if(isNaN(credits) || credits <= 0) {
+      if(showErrors) { cInput.classList.add('error'); errMsg = 'Please enter valid credits (> 0) for all subjects.'; valid = false; }
+      return;
+    }
+    totalCredits += credits;
+    totalPoints += credits * gp;
+  });
+  const errEl = document.getElementById('subjectError');
+  if(errMsg && showErrors) { errEl.textContent = errMsg; errEl.style.display = ''; return; }
+  errEl.style.display = 'none';
+  if(totalCredits === 0) return;
+  const gpa = totalPoints / totalCredits;
+  displayGpaResult(gpa, totalCredits, totalPoints, rows.length);
+  generateWhatIf(rows, gpa, totalCredits);
+  saveToStorage('gpaData', serializeSubjects());
+}
+
+function displayGpaResult(gpa, credits, points, count) {
+  document.getElementById('gpaEmptyState').style.display = 'none';
+  document.getElementById('gpaResult').style.display = '';
+  document.getElementById('gpaValueText').textContent = gpa.toFixed(2);
+  document.getElementById('gpaTotalCredits').textContent = credits;
+  document.getElementById('gpaTotalPoints').textContent = points.toFixed(2);
+  document.getElementById('gpaSubjectCount').textContent = count;
+  document.getElementById('gpaMaxScale').textContent = gradeScale;
+  const pct = Math.min((gpa / gradeScale) * 100, 100);
+  document.getElementById('gpaPercent').textContent = pct.toFixed(1) + '%';
+  document.getElementById('gpaProgressFill').style.width = pct + '%';
+  const circ = 345.4;
+  document.getElementById('gpaRingFill').style.strokeDashoffset = circ - (pct / 100) * circ;
+  setBadge('gpaBadge', gpa, gradeScale);
+}
+
+function setBadge(id, val, scale) {
+  const pct = val / scale;
+  const el = document.getElementById(id);
+  if(pct >= 0.9) { el.className='result-badge badge-excellent'; el.textContent='🌟 Outstanding Performance'; }
+  else if(pct >= 0.75) { el.className='result-badge badge-good'; el.textContent='✅ Good Performance'; }
+  else if(pct >= 0.6) { el.className='result-badge badge-average'; el.textContent='📈 Average — keep pushing!'; }
+  else { el.className='result-badge badge-low'; el.textContent='⚠️ Needs Improvement'; }
+}
+
+function generateWhatIf(rows, currentGpa, totalCredits) {
+  const container = document.getElementById('whatifContainer');
+  container.innerHTML = '';
+  const gradeKeys = Object.keys(currentGradeMap);
+  let best = null, bestGain = 0;
+  rows.forEach(r => {
+    const credits = parseFloat(r.querySelector('.subj-credits').value);
+    const grade = r.querySelector('.subj-grade').value;
+    const gp = currentGradeMap[grade] ?? 0;
+    const name = r.querySelector('.subj-name').value || 'this subject';
+    if(!credits || credits <= 0) return;
+    // find max grade
+    const maxGrade = gradeKeys[0];
+    const maxGp = currentGradeMap[maxGrade];
+    if(maxGp <= gp) return;
+    const gain = (credits * (maxGp - gp)) / totalCredits;
+    if(gain > bestGain) { bestGain = gain; best = {name, grade, maxGrade, newGpa: currentGpa + gain}; }
+  });
+  if(best && bestGain > 0.01) {
+    const d = document.createElement('div');
+    d.className = 'whatif-suggestion';
+    d.innerHTML = `💡 If <strong>${best.name}</strong> improves from <strong>${best.grade}</strong> → <strong>${best.maxGrade}</strong>, your GPA becomes <strong>${best.newGpa.toFixed(2)}</strong>`;
+    container.appendChild(d);
+  }
+}
+
+function serializeSubjects() {
+  return [...document.querySelectorAll('.subject-row')].map(r => ({
+    name: r.querySelector('.subj-name').value,
+    credits: r.querySelector('.subj-credits').value,
+    grade: r.querySelector('.subj-grade').value
+  }));
+}
+
+// ═══════════════════════════════════════════════════════
+// SEMESTERS
+// ═══════════════════════════════════════════════════════
+function createSemesterRow(num) {
+  semesterCount++;
+  const id = semesterCount;
+  const row = document.createElement('div');
+  row.className = 'semester-row';
+  row.dataset.id = id;
+  row.innerHTML = `
+    <input type="text" placeholder="Sem ${num||id}" class="sem-name">
+    <input type="number" placeholder="0.00" min="0" max="10" step="0.01" class="sem-gpa">
+    <input type="number" placeholder="0" min="0" class="sem-credits">
+    <button class="btn-remove" title="Remove">✕</button>`;
+  row.querySelector('.btn-remove').addEventListener('click', () => { row.remove(); autoCalcCgpa(); });
+  ['input','change'].forEach(ev => {
+    row.querySelectorAll('input').forEach(el => el.addEventListener(ev, autoCalcCgpa));
+  });
+  document.getElementById('semesterRows').appendChild(row);
+  autoCalcCgpa();
+}
+
+document.getElementById('addSemBtn').addEventListener('click', () => createSemesterRow());
+document.getElementById('resetCgpaBtn').addEventListener('click', () => {
+  document.getElementById('semesterRows').innerHTML = '';
+  semesterCount = 0;
+  document.getElementById('cgpaEmptyState').style.display = '';
+  document.getElementById('cgpaResult').style.display = 'none';
+  document.getElementById('semesterError').style.display = 'none';
+  for(let i=1;i<=4;i++) createSemesterRow(i);
+  if(trendChartInst) { trendChartInst.destroy(); trendChartInst = null; }
+});
+
+for(let i=1;i<=4;i++) createSemesterRow(i);
+
+function autoCalcCgpa() {
+  const rows = document.querySelectorAll('.semester-row');
+  let valid = false;
+  rows.forEach(r => {
+    const c = parseFloat(r.querySelector('.sem-credits').value);
+    if(c > 0) valid = true;
+  });
+  if(valid) calcCgpa(false);
+}
+
+document.getElementById('calcCgpaBtn').addEventListener('click', () => calcCgpa(true));
+
+function calcCgpa(showErrors) {
+  const rows = [...document.querySelectorAll('.semester-row')];
+  let totalCredits = 0, totalPoints = 0, errMsg = '';
+  let gpas = [], labels = [];
+  rows.forEach((r,i) => {
+    const gpa = parseFloat(r.querySelector('.sem-gpa').value);
+    const credits = parseFloat(r.querySelector('.sem-credits').value);
+    const name = r.querySelector('.sem-name').value || `Sem ${i+1}`;
+    const gEl = r.querySelector('.sem-gpa'), cEl = r.querySelector('.sem-credits');
+    gEl.classList.remove('error'); cEl.classList.remove('error');
+    if(isNaN(credits)||credits<=0||isNaN(gpa)) {
+      if(showErrors) { cEl.classList.add('error'); gEl.classList.add('error'); errMsg='Please fill all fields with valid values.'; }
+      return;
+    }
+    totalCredits += credits;
+    totalPoints += credits * gpa;
+    gpas.push(gpa); labels.push(name);
+  });
+  const errEl = document.getElementById('semesterError');
+  if(errMsg && showErrors) { errEl.textContent = errMsg; errEl.style.display = ''; return; }
+  errEl.style.display = 'none';
+  if(totalCredits === 0) return;
+  const cgpa = totalPoints / totalCredits;
+  displayCgpaResult(cgpa, totalCredits, rows.length, gpas);
+  renderTrendChart(labels, gpas, cgpa);
+  saveToStorage('cgpaData', serializeSemesters());
+}
+
+function displayCgpaResult(cgpa, credits, count, gpas) {
+  document.getElementById('cgpaEmptyState').style.display = 'none';
+  document.getElementById('cgpaResult').style.display = '';
+  document.getElementById('cgpaValueText').textContent = cgpa.toFixed(2);
+  document.getElementById('cgpaTotalCredits').textContent = credits;
+  document.getElementById('cgpaSemCount').textContent = count;
+  document.getElementById('cgpaBest').textContent = Math.max(...gpas).toFixed(2);
+  document.getElementById('cgpaWorst').textContent = Math.min(...gpas).toFixed(2);
+  const pct = Math.min((cgpa / gradeScale) * 100, 100);
+  document.getElementById('cgpaPercent').textContent = pct.toFixed(1) + '%';
+  document.getElementById('cgpaProgressFill').style.width = pct + '%';
+  const circ = 345.4;
+  document.getElementById('cgpaRingFill').style.strokeDashoffset = circ - (pct / 100) * circ;
+  setBadge('cgpaBadge', cgpa, gradeScale);
+}
+
+function serializeSemesters() {
+  return [...document.querySelectorAll('.semester-row')].map(r => ({
+    name: r.querySelector('.sem-name').value,
+    gpa: r.querySelector('.sem-gpa').value,
+    credits: r.querySelector('.sem-credits').value
+  }));
+}
+
+function renderTrendChart(labels, gpas, cgpa) {
+  const ctx = document.getElementById('trendChart').getContext('2d');
+  if(trendChartInst) trendChartInst.destroy();
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+  const textColor = isDark ? '#9da3c8' : '#9497ae';
+  trendChartInst = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Semester GPA', data: gpas, borderColor: '#5b7fff', backgroundColor: 'rgba(91,127,255,0.12)', tension: 0.4, pointRadius: 5, pointBackgroundColor: '#5b7fff', fill: true },
+        { label: 'CGPA', data: gpas.map(() => cgpa), borderColor: '#a78bfa', borderDash: [6,4], pointRadius: 0, tension: 0 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: textColor, font: { family: 'DM Sans', size: 11 }, boxWidth: 12 } } },
+      scales: {
+        x: { grid: { color: gridColor }, ticks: { color: textColor, font: { family: 'DM Sans', size: 11 } } },
+        y: { min: 0, max: gradeScale, grid: { color: gridColor }, ticks: { color: textColor, font: { family: 'DM Sans', size: 11 } } }
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// PREDICTOR
+// ═══════════════════════════════════════════════════════
+document.getElementById('calcPredictBtn').addEventListener('click', calcPredict);
+document.getElementById('resetPredictBtn').addEventListener('click', () => {
+  ['pCurrent','pCredits','pExpected','pNewCredits'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('predictResult').style.display = 'none';
+  document.getElementById('predictErrorMsg').style.display = 'none';
+});
+
+['pCurrent','pCredits','pExpected','pNewCredits'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => {
+    const all = ['pCurrent','pCredits','pExpected','pNewCredits'].every(i => document.getElementById(i).value);
+    if(all) calcPredict();
+  });
+});
+
+function calcPredict() {
+  const cur = parseFloat(document.getElementById('pCurrent').value);
+  const cred = parseFloat(document.getElementById('pCredits').value);
+  const exp = parseFloat(document.getElementById('pExpected').value);
+  const newC = parseFloat(document.getElementById('pNewCredits').value);
+  const errEl = document.getElementById('predictErrorMsg');
+  if(isNaN(cur)||isNaN(cred)||isNaN(exp)||isNaN(newC)||cred<=0||newC<=0) {
+    errEl.textContent = 'Please fill in all fields with valid values.';
+    errEl.style.display = '';
+    document.getElementById('predictResult').style.display = 'none';
+    return;
+  }
+  errEl.style.display = 'none';
+  const predicted = ((cur * cred) + (exp * newC)) / (cred + newC);
+  const diff = predicted - cur;
+  document.getElementById('predictCgpaValue').textContent = predicted.toFixed(2);
+  let diffClass = diff > 0.005 ? 'diff-pos' : diff < -0.005 ? 'diff-neg' : 'diff-zero';
+  let diffText = Math.abs(diff) < 0.005 ? 'No change in CGPA' :
+    diff > 0 ? `📈 CGPA may increase by <span class="predict-diff ${diffClass}">+${diff.toFixed(2)}</span>` :
+               `📉 CGPA may decrease by <span class="predict-diff ${diffClass}">${diff.toFixed(2)}</span>`;
+  document.getElementById('predictMsg').innerHTML = diffText;
+  document.getElementById('predictResult').style.display = '';
+}
+
+document.getElementById('calcTargetBtn').addEventListener('click', () => {
+  const cur = parseFloat(document.getElementById('tCurrent').value);
+  const cred = parseFloat(document.getElementById('tCredits').value);
+  const target = parseFloat(document.getElementById('tTarget').value);
+  const newC = parseFloat(document.getElementById('tNewCredits').value);
+  if(isNaN(cur)||isNaN(cred)||isNaN(target)||isNaN(newC)||cred<=0||newC<=0) {
+    showToast('Please fill all fields with valid values.'); return;
+  }
+  // target = (cur*cred + req*newC) / (cred+newC)  =>  req = (target*(cred+newC) - cur*cred) / newC
+  const req = (target * (cred + newC) - cur * cred) / newC;
+  const box = document.getElementById('targetResultBox');
+  const resultEl = document.getElementById('targetResult');
+  resultEl.style.display = '';
+  if(req > gradeScale) {
+    box.innerHTML = `<div class="predict-big" style="font-size:1.3rem;color:var(--danger)">Not Achievable</div><div class="predict-msg">The target CGPA requires a GPA of <strong>${req.toFixed(2)}</strong>, which exceeds the maximum (${gradeScale}). Consider a longer-term plan.</div>`;
+  } else if(req <= 0) {
+    box.innerHTML = `<div class="predict-big" style="font-size:1.3rem">Already Achieved!</div><div class="predict-msg">Your target CGPA of <strong>${target.toFixed(2)}</strong> is already reachable with any positive GPA next semester. 🎉</div>`;
+  } else {
+    box.innerHTML = `<div class="predict-big">${req.toFixed(2)}</div><div class="predict-msg">You need at least <strong>${req.toFixed(2)} GPA</strong> next semester to reach <strong>${target.toFixed(2)} CGPA</strong></div>`;
+  }
+});
+
+// ═══════════════════════════════════════════════════════
+// EXPORT / IMPORT
+// ═══════════════════════════════════════════════════════
+document.getElementById('exportJsonBtn').addEventListener('click', () => {
+  const data = { preset: currentPreset, gradeMap: currentGradeMap, subjects: serializeSubjects() };
+  downloadJson(data, 'gpa-subjects.json');
+  showToast('Exported successfully!');
+});
+
+document.getElementById('exportCgpaJson').addEventListener('click', () => {
+  const data = { preset: currentPreset, semesters: serializeSemesters() };
+  downloadJson(data, 'cgpa-semesters.json');
+  showToast('Exported successfully!');
+});
+
+document.getElementById('importJsonBtn').addEventListener('click', () => {
+  document.getElementById('importFileInput').click();
+});
+document.getElementById('importFileInput').addEventListener('change', e => {
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if(data.subjects) {
+        document.getElementById('subjectRows').innerHTML = '';
+        subjectCount = 0;
+        data.subjects.forEach(s => {
+          createSubjectRow();
+          const rows = document.querySelectorAll('.subject-row');
+          const last = rows[rows.length-1];
+          last.querySelector('.subj-name').value = s.name || '';
+          last.querySelector('.subj-credits').value = s.credits || '';
+          const sel = last.querySelector('.subj-grade');
+          if(s.grade && sel.querySelector(`option[value="${s.grade}"]`)) sel.value = s.grade;
+        });
+        autoCalcGpa();
+        showToast('Import successful!');
+      }
+    } catch(err) { showToast('Invalid JSON file.'); }
+    e.target.value = '';
+  };
+  reader.readAsText(file);
+});
+
+document.getElementById('downloadPdfBtn').addEventListener('click', () => {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(18);
+  doc.text('GPA Forge — Semester Report', 20, 20);
+  doc.setFontSize(10); doc.setFont('helvetica','normal');
+  doc.text('Generated: ' + new Date().toLocaleString(), 20, 28);
+  let y = 40;
+  doc.setFontSize(12); doc.setFont('helvetica','bold');
+  doc.text('Subjects', 20, y); y += 8;
+  doc.setFontSize(10); doc.setFont('helvetica','normal');
+  const rows = document.querySelectorAll('.subject-row');
+  rows.forEach(r => {
+    const n = r.querySelector('.subj-name').value||'—';
+    const c = r.querySelector('.subj-credits').value||'—';
+    const g = r.querySelector('.subj-grade').value||'—';
+    doc.text(`${n}  |  Credits: ${c}  |  Grade: ${g}`, 20, y); y += 7;
+  });
+  const gpaVal = document.getElementById('gpaValueText').textContent;
+  if(gpaVal && gpaVal !== '—') {
+    y += 4; doc.setFont('helvetica','bold'); doc.setFontSize(13);
+    doc.text('GPA: ' + gpaVal, 20, y);
+  }
+  doc.save('gpa-report.pdf');
+  showToast('PDF downloaded!');
+});
+
+document.getElementById('downloadCgpaPdf').addEventListener('click', () => {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.setFont('helvetica','bold'); doc.setFontSize(18);
+  doc.text('GPA Forge — CGPA Report', 20, 20);
+  doc.setFontSize(10); doc.setFont('helvetica','normal');
+  doc.text('Generated: ' + new Date().toLocaleString(), 20, 28);
+  let y = 40;
+  doc.setFontSize(12); doc.setFont('helvetica','bold');
+  doc.text('Semesters', 20, y); y += 8;
+  doc.setFontSize(10); doc.setFont('helvetica','normal');
+  document.querySelectorAll('.semester-row').forEach(r => {
+    const n = r.querySelector('.sem-name').value||'—';
+    const g = r.querySelector('.sem-gpa').value||'—';
+    const c = r.querySelector('.sem-credits').value||'—';
+    doc.text(`${n}  |  GPA: ${g}  |  Credits: ${c}`, 20, y); y += 7;
+  });
+  const cgpaVal = document.getElementById('cgpaValueText').textContent;
+  if(cgpaVal && cgpaVal !== '—') {
+    y += 4; doc.setFont('helvetica','bold'); doc.setFontSize(13);
+    doc.text('CGPA: ' + cgpaVal, 20, y);
+  }
+  doc.save('cgpa-report.pdf');
+  showToast('PDF downloaded!');
+});
+
+// ═══════════════════════════════════════════════════════
+// UTILITIES
+// ═══════════════════════════════════════════════════════
+function downloadJson(data, filename) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:'application/json'}));
+  a.download = filename; a.click();
+}
+
+function saveToStorage(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch(e) {}
+}
+
+function showToast(msg) {
+  const container = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg;
+  container.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// ═══════════════════════════════════════════════════════
+// RESTORE FROM STORAGE
+// ═══════════════════════════════════════════════════════
+try {
+  const saved = JSON.parse(localStorage.getItem('gpaData'));
+  if(saved && saved.length) {
+    document.getElementById('subjectRows').innerHTML = '';
+    subjectCount = 0;
+    saved.forEach(s => {
+      createSubjectRow();
+      const rows = document.querySelectorAll('.subject-row');
+      const last = rows[rows.length-1];
+      last.querySelector('.subj-name').value = s.name||'';
+      last.querySelector('.subj-credits').value = s.credits||'';
+      const sel = last.querySelector('.subj-grade');
+      if(s.grade && sel.querySelector(`option[value="${s.grade}"]`)) sel.value = s.grade;
+    });
+    autoCalcGpa();
+  }
+} catch(e) {}
+</script>
+</body>
+</html>
