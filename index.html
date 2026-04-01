@@ -109,7 +109,7 @@
     width: 20px; height: 20px;
     background: var(--accent);
     border-radius: 50%;
-    transition: var(--transition);
+    transition: transform var(--transition);
   }
   [data-theme="dark"] .dark-toggle::after { transform: translateX(24px); }
   .toggle-label { font-size: 0.8rem; color: var(--text2); }
@@ -1047,7 +1047,7 @@ function createSemesterRow(num) {
   row.className = 'semester-row';
   row.dataset.id = id;
   row.innerHTML = `
-    <input type="text" placeholder="Sem ${num||id}" class="sem-name">
+    <input type="text" placeholder="Sem ${num || id}" class="sem-name">
     <input type="number" placeholder="0.00" min="0" max="10" step="0.01" class="sem-gpa">
     <input type="number" placeholder="0" min="0" class="sem-credits">
     <button class="btn-remove" title="Remove">✕</button>`;
@@ -1066,8 +1066,8 @@ document.getElementById('resetCgpaBtn').addEventListener('click', () => {
   document.getElementById('cgpaEmptyState').style.display = '';
   document.getElementById('cgpaResult').style.display = 'none';
   document.getElementById('semesterError').style.display = 'none';
-  for(let i=1;i<=4;i++) createSemesterRow(i);
   if(trendChartInst) { trendChartInst.destroy(); trendChartInst = null; }
+  for(let i=1;i<=4;i++) createSemesterRow(i);
 });
 
 for(let i=1;i<=4;i++) createSemesterRow(i);
@@ -1077,7 +1077,8 @@ function autoCalcCgpa() {
   let valid = false;
   rows.forEach(r => {
     const c = parseFloat(r.querySelector('.sem-credits').value);
-    if(c > 0) valid = true;
+    const g = parseFloat(r.querySelector('.sem-gpa').value);
+    if(c > 0 && !isNaN(g)) valid = true;
   });
   if(valid) calcCgpa(false);
 }
@@ -1094,8 +1095,8 @@ function calcCgpa(showErrors) {
     const name = r.querySelector('.sem-name').value || `Sem ${i+1}`;
     const gEl = r.querySelector('.sem-gpa'), cEl = r.querySelector('.sem-credits');
     gEl.classList.remove('error'); cEl.classList.remove('error');
-    if(isNaN(credits)||credits<=0||isNaN(gpa)) {
-      if(showErrors) { cEl.classList.add('error'); gEl.classList.add('error'); errMsg='Please fill all fields with valid values.'; }
+    if(isNaN(credits) || credits <= 0 || isNaN(gpa)) {
+      if(showErrors) { cEl.classList.add('error'); gEl.classList.add('error'); errMsg = 'Please fill all fields with valid values.'; }
       return;
     }
     totalCredits += credits;
@@ -1145,7 +1146,7 @@ function renderTrendChart(labels, gpas, cgpa) {
   trendChartInst = new Chart(ctx, {
     type: 'line',
     data: {
-      labels,
+      labels: labels,
       datasets: [
         { label: 'Semester GPA', data: gpas, borderColor: '#5b7fff', backgroundColor: 'rgba(91,127,255,0.12)', tension: 0.4, pointRadius: 5, pointBackgroundColor: '#5b7fff', fill: true },
         { label: 'CGPA', data: gpas.map(() => cgpa), borderColor: '#a78bfa', borderDash: [6,4], pointRadius: 0, tension: 0 }
@@ -1349,22 +1350,31 @@ function showToast(msg) {
 // RESTORE FROM STORAGE
 // ═══════════════════════════════════════════════════════
 try {
-  const saved = JSON.parse(localStorage.getItem('gpaData'));
-  if(saved && saved.length) {
-    document.getElementById('subjectRows').innerHTML = '';
-    subjectCount = 0;
-    saved.forEach(s => {
-      createSubjectRow();
-      const rows = document.querySelectorAll('.subject-row');
-      const last = rows[rows.length-1];
-      last.querySelector('.subj-name').value = s.name||'';
-      last.querySelector('.subj-credits').value = s.credits||'';
-      const sel = last.querySelector('.subj-grade');
-      if(s.grade && sel.querySelector(`option[value="${s.grade}"]`)) sel.value = s.grade;
-    });
-    autoCalcGpa();
+  const saved = localStorage.getItem('gpaData');
+  if(saved) {
+    const parsed = JSON.parse(saved);
+    if(parsed && parsed.length) {
+      document.getElementById('subjectRows').innerHTML = '';
+      subjectCount = 0;
+      parsed.forEach(s => {
+        createSubjectRow();
+        const rows = document.querySelectorAll('.subject-row');
+        const last = rows[rows.length-1];
+        last.querySelector('.subj-name').value = s.name || '';
+        last.querySelector('.subj-credits').value = s.credits || '';
+        const sel = last.querySelector('.subj-grade');
+        if(s.grade && sel.querySelector(`option[value="${s.grade}"]`)) sel.value = s.grade;
+      });
+      autoCalcGpa();
+    }
   }
 } catch(e) {}
+
+// Initial auto calculations
+setTimeout(() => {
+  autoCalcGpa();
+  autoCalcCgpa();
+}, 100);
 </script>
 </body>
 </html>
